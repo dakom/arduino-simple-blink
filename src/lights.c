@@ -19,23 +19,22 @@ static void set_light(blink_state_t *blink, bool light_on) {
     gpio_set_flag(PIN_LED, light_on ? GPIO_FLAG_HIGH : GPIO_FLAG_LOW);
 }
 
-// 30ms on + 30ms off is ~16 flashes a second: still a clear strobe. Much faster and the eye
-// blurs it into a dim, flickery glow.
-constexpr millis_t MIN_SPEED = 30;
-constexpr millis_t MAX_SPEED = 1000;
-constexpr uint16_t DIAL_MAX = 1023; // the ADC is 10-bit: readings are 0..1023
-
-// How long each half of the blink lasts, from the dial: all the way down is MIN_SPEED,
-// all the way up is MAX_SPEED.
+// How long each half of the blink lasts, from the dial: all the way down is
+// BLINK_SPEED_MIN_MS, all the way up is BLINK_SPEED_MAX_MS (both in config.h).
 //
 // The dial is squared before the lerp. We judge blink speed by ratios (30 -> 60ms looks
 // like "twice as fast", 900 -> 930ms looks the same), so a straight line would cram all
 // the fast blinks into the first sliver of the dial. Squaring gives the fast end more room.
-// In 32 bits: 1023^2 * (MAX_SPEED - MIN_SPEED) is ~1 billion, under lerp's ~4.29 billion limit.
+// In 32 bits: 1023^2 * (1000 - 30) is ~1 billion, under lerp's ~4.29 billion limit.
+static_assert(BLINK_SPEED_MIN_MS <= BLINK_SPEED_MAX_MS, "BLINK_SPEED_MIN_MS is above the max");
+static_assert((uint64_t)ADC_VALUE_MAX * ADC_VALUE_MAX * (BLINK_SPEED_MAX_MS - BLINK_SPEED_MIN_MS) <=
+                  UINT32_MAX,
+              "BLINK_SPEED_MAX_MS - BLINK_SPEED_MIN_MS is too big for lerp in 32 bits (max ~4100)");
 static millis_t blink_speed() {
     // dial_value is UINT16_MAX until the first reading, so clamp it into range
-    uint32_t dial = dial_value > DIAL_MAX ? DIAL_MAX : dial_value;
-    return lerp(MIN_SPEED, MAX_SPEED, dial * dial, (uint32_t)DIAL_MAX * DIAL_MAX);
+    uint32_t dial = dial_value > ADC_VALUE_MAX ? ADC_VALUE_MAX : dial_value;
+    return lerp(BLINK_SPEED_MIN_MS, BLINK_SPEED_MAX_MS, dial * dial,
+                (uint32_t)ADC_VALUE_MAX * ADC_VALUE_MAX);
 }
 
 // Runs every blink_speed() while blinking: flip the LED, then schedule the next flip.

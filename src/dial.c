@@ -1,40 +1,34 @@
 #include "dial.h"
+#include "config.h"
 #include "lib/all.h"
-#include "lib/callbacks/event.h"
-#include "lib/callbacks/time.h"
-#include "lib/hardware/adc.h"
-#include "lib/hardware/timer.h"
-#include "lib/hardware/uart.h"
 #include <stdio.h>
-
-constexpr millis_t DISPLAY_DELAY = 200;
 
 uint16_t dial_value = UINT16_MAX;
 
-static void display_value([[maybe_unused]] void *context, [[maybe_unused]] millis_t now);
+// Prints dial_value, then schedules itself again DIAL_PRINT_INTERVAL_MS later
+static void print_value([[maybe_unused]] void *context, millis_t now);
+static timed_callback_t print_timer = {.fn = print_value};
 
-static timed_callback_t on_display_value = {.fn = display_value};
-
-static void display_value([[maybe_unused]] void *context, [[maybe_unused]] millis_t now) {
+static void print_value([[maybe_unused]] void *context, millis_t now) {
     char buffer[16];
-
     snprintf(buffer, sizeof buffer, "pot: %u\r\n", dial_value);
-
     uart_write_string(buffer);
 
-    callbacks_time_schedule(&on_display_value, timer_now() + DISPLAY_DELAY);
+    callbacks_time_schedule(&print_timer, now + DIAL_PRINT_INTERVAL_MS);
 }
 
-void on_adc_data([[maybe_unused]] void *context, void *data) {
-    adc_event_data_t *event_data = data;
-    if (event_data->pin == ADC_PIN_5) {
-        dial_value = event_data->value;
+// Every ADC reading arrives here; keep the ones from the dial's pin
+static void on_adc_reading([[maybe_unused]] void *context, void *event_data) {
+    const adc_event_data_t *reading = event_data;
+    if (reading->pin == PIN_DIAL) {
+        dial_value = reading->value;
     }
 }
 
-static listener_t adc_event_listener = {.fn = on_adc_data};
+static listener_t adc_listener = {.fn = on_adc_reading};
+
 void init_dial() {
-    event_subscribe(&adc_event, &adc_event_listener);
-    callbacks_time_schedule(&on_display_value, timer_now() + DISPLAY_DELAY);
-    adc_enable_pin(ADC_PIN_5);
+    event_subscribe(&adc_event, &adc_listener);
+    callbacks_time_schedule(&print_timer, timer_now() + DIAL_PRINT_INTERVAL_MS);
+    adc_enable_pin(PIN_DIAL);
 }

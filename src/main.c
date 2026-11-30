@@ -1,12 +1,14 @@
 /*
- * Blinks an LED while a switch is on, and reports each change over serial.
+ * Blinks an LED while a switch is on, at a speed set by a dial, and reports each
+ * change over serial.
  *
  *   D11 -- 180 ohm -- LED anode, LED cathode -- GND
  *   D9  -- switch -- GND (uses the internal pull-up)
+ *   A5  -- potentiometer wiper, its ends to 5V and GND
  *
- * Nothing here waits: the millisecond clock and serial output both run on
- * interrupts, so the main loop just checks the switch and updates the blink as
- * fast as it can go round.
+ * Nothing here waits: the millisecond clock, serial output and analog readings all
+ * run on interrupts, so the main loop just runs whatever's due, checks the switch
+ * and hands on new readings as fast as it can go round.
  */
 #include "buttons.h"
 #include "dial.h"
