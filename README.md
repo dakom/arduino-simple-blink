@@ -36,7 +36,7 @@ Single bytes, like the switch's edge count, can't be half-written, so `volatile`
 
 <a href="simulide-screenshot.png">
   <img src="simulide-screenshot.png" width="360"
-       alt="Uno Rev3 in SimulIDE: pin 11 goes through a 180 ohm resistor and an LED to GND, and pin 9 goes through a switch to GND">
+       alt="Uno Rev3 in SimulIDE: pin 11 goes through a 180 ohm resistor and an LED to GND, pin 9 goes through a switch to the same GND, and a 1 kilohm potentiometer has its ends on 5V and GND and its wiper on A5">
 </a>
 
 *Click the image to see it full size.*
@@ -50,7 +50,7 @@ Single bytes, like the switch's edge count, can't be half-written, so `volatile`
   closing the switch pulls it LOW.
 - **Dial:** a potentiometer (1 kΩ in the circuit; anything from 1 kΩ to 10 kΩ works) with one end on
   5V, the other on GND, and its wiper (middle pin) on A5. Turning it moves A5 between 0 V and
-  5 V. The screenshot predates the dial; `circuit/simple-blink.sim2` has it.
+  5 V.
 
 If you change pins, flash the new firmware *before* moving wires, and move them with the power
 off. Old firmware could drive a pin HIGH that is now wired to GND.
