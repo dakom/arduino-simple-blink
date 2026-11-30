@@ -40,9 +40,9 @@
 
 /** @brief What the main loop knows about a switch. Only touched outside interrupts. */
 typedef struct input_switch_state_t {
-    bool pressed;             ///< The debounced level: what the rest of the program sees.
-    uint8_t edges;            ///< raw.edges as of the last input_switch_debounce, to spot new ones.
-    timed_callback_t settle;  ///< Accepts a change once it's been steady for the debounce time.
+    bool pressed;            ///< The debounced level: what the rest of the program sees.
+    uint8_t edges;           ///< raw.edges as of the last input_switch_debounce, to spot new ones.
+    timed_callback_t settle; ///< Accepts a change once it's been steady for the debounce time.
 } input_switch_state_t;
 
 /**

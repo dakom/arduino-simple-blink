@@ -8,16 +8,28 @@
 
 <item itemtype="Led" CircId="Led-7" mainComp="false" Show_id="false" Show_Val="false" Pos="-388,-60" rotation="90" hflip="1" vflip="1" label="Led-7" idLabPos="-16,-24" labelrot="0" valLabPos="-16,20" valLabRot="0" Color="Yellow" Grounded="false" Threshold="2.4 V" MaxCurrent="30 mA" Resistance="0.6 Ω" />
 
-<item itemtype="Switch" CircId="Switch-14" mainComp="false" Show_id="false" Show_Val="false" Pos="-376,-220" rotation="0" hflip="1" vflip="1" label="Switch-14" idLabPos="-16,-24" labelrot="0" valLabPos="-16,20" valLabRot="0" Norm_Close="false" DT="false" Poles="1" Checked="false" />
+<item itemtype="Switch" CircId="Switch-14" mainComp="false" Show_id="false" Show_Val="false" Pos="-376,-220" rotation="0" hflip="1" vflip="1" label="Switch-14" idLabPos="-16,-24" labelrot="0" valLabPos="-16,20" valLabRot="0" Norm_Close="false" DT="false" Poles="1" Checked="true" />
+
+<item itemtype="Potentiometer" CircId="Potentiometer-15" mainComp="false" ShowProp="Resistance" Show_id="false" Show_Val="true" Pos="-120,-236" rotation="0" hflip="1" vflip="1" label="Potentiometer-15" idLabPos="-16,-40" labelrot="0" valLabPos="15,-20" valLabRot="0" Resistance="1 kΩ" Value_Ohm="927 Ω" Slider="false" Scale="1" />
+
+<item itemtype="Node" CircId="Node-18" mainComp="false" Pos="-364,-36" />
 
 <item itemtype="Connector" uid="Connector-35" startpinid="Resistor-6-lPin" endpinid="Led-7-lPin" pointList="-384,-124,-388,-124,-388,-76" />
-
-<item itemtype="Connector" uid="Connector-37" startpinid="Led-7-rPin" endpinid="Uno-1-GND2" pointList="-388,-44,-388,-36,-348,-36,-348,-100,-328,-100" />
-
-<item itemtype="Connector" uid="Connector-103" startpinid="Switch-14-pinP0" endpinid="Uno-1-GND1" pointList="-392,-220,-392,-260,-152,-260,-152,-148,-184,-148" />
 
 <item itemtype="Connector" uid="Connector-104" startpinid="Resistor-6-rPin" endpinid="Uno-1-11" pointList="-352,-124,-328,-124" />
 
 <item itemtype="Connector" uid="Connector-105" startpinid="Switch-14-switch0pinN" endpinid="Uno-1-9" pointList="-360,-220,-348,-220,-348,-140,-328,-140" />
+
+<item itemtype="Connector" uid="Connector-111" startpinid="Potentiometer-15-PinM" endpinid="Uno-1-A5" pointList="-120,-220,-184,-220" />
+
+<item itemtype="Connector" uid="Connector-116" startpinid="Potentiometer-15-PinA" endpinid="Uno-1-GND1" pointList="-136,-236,-136,-148,-184,-148" />
+
+<item itemtype="Connector" uid="Connector-117" startpinid="Potentiometer-15-PinB" endpinid="Uno-1-5V0" pointList="-104,-236,-104,-140,-184,-140" />
+
+<item itemtype="Connector" uid="Connector-118" startpinid="Switch-14-pinP0" endpinid="Node-18-1" pointList="-392,-220,-408,-220,-408,-12,-364,-12,-364,-36" />
+
+<item itemtype="Connector" uid="Connector-119" startpinid="Led-7-rPin" endpinid="Node-18-0" pointList="-388,-44,-388,-36,-364,-36" />
+
+<item itemtype="Connector" uid="Connector-120" startpinid="Node-18-2" endpinid="Uno-1-GND2" pointList="-364,-36,-348,-36,-348,-100,-328,-100" />
 
 </circuit>

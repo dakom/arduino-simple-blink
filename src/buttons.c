@@ -26,11 +26,13 @@ static input_switch_t buttons[] = {
 static_assert(sizeof buttons / sizeof buttons[0] == BUTTON_ID_COUNT,
               "buttons[] needs exactly one entry per button_id_t (see buttons.h)");
 
-static void on_light_button_press([[maybe_unused]] void *context, [[maybe_unused]] void *event_data) {
+static void on_light_button_press([[maybe_unused]] void *context,
+                                  [[maybe_unused]] void *event_data) {
     lights_update(true, timer_now());
 }
 
-static void on_light_button_release([[maybe_unused]] void *context, [[maybe_unused]] void *event_data) {
+static void on_light_button_release([[maybe_unused]] void *context,
+                                    [[maybe_unused]] void *event_data) {
     lights_update(false, timer_now());
 }
 

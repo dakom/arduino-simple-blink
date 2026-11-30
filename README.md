@@ -163,7 +163,6 @@ restart the simulation.
 | `src/lib/input/switch.*` | Debounced switch on any pin, with or without the internal pull-up |
 | `src/lib/callbacks/time.*` | Timed callbacks: one queue, in deadline order, of structs their owners keep |
 | `src/lib/callbacks/event.*` | Events with any number of subscribed listeners |
-| `src/lib/callbacks/shared.h` | The `callback_t` function type both use |
 | `src/lib/collections/ring_buffer.*` | Fixed-size byte queue used by the UART |
 | `src/lib/math/utils.*` | Integer rounding division |
 | `test/` | Unit tests that run on the Mac, at the same paths as the code they test |

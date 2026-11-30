@@ -25,7 +25,7 @@ static bool read_pressed(const input_switch_t *input_switch) {
 // The settle callback: runs once a switch's pin has had no changes for the debounce time,
 // accepts its level, and tells the listeners. context is that switch's input_switch_t (set
 // by init_input_switch).
-static void input_switch_settle(void *context, [[maybe_unused]] void *data) {
+static void input_switch_settle(void *context, [[maybe_unused]] millis_t now) {
     input_switch_t *input_switch = context;
     input_switch->state.pressed = input_switch->raw.pressed;
 

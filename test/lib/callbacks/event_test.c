@@ -12,13 +12,13 @@ static size_t ran_len;
 
 // What the most recent callback was handed
 static void *last_context;
-static void *last_data;
+static void *last_event_data;
 
 static void start(void) {
     ran_len = 0;
     ran[0] = '\0';
     last_context = nullptr;
-    last_data = nullptr;
+    last_event_data = nullptr;
 }
 
 static bool ran_is(const char *expected) {
@@ -26,12 +26,12 @@ static bool ran_is(const char *expected) {
 }
 
 // context points at the char to record
-static void record(void *context, void *data) {
+static void record(void *context, void *event_data) {
     TEST_ASSERT(ran_len + 1 < sizeof ran);
     ran[ran_len++] = *(char *)context;
     ran[ran_len] = '\0';
     last_context = context;
-    last_data = data;
+    last_event_data = event_data;
 }
 
 static char A = 'a', B = 'b', C = 'c', D = 'd';
@@ -45,8 +45,8 @@ static void test_no_listeners(void) {
     TEST_ASSERT(ran_is(""));
 }
 
-// Every execute calls the listener, with its context and that execute's data
-static void test_runs_with_context_and_data(void) {
+// Every execute calls the listener, with its context and that execute's event_data
+static void test_runs_with_context_and_event_data(void) {
     start();
     event_t event = {};
     listener_t a = LISTENER(A);
@@ -54,9 +54,9 @@ static void test_runs_with_context_and_data(void) {
     event_subscribe(&event, &a);
 
     event_execute(&event, &data1);
-    TEST_ASSERT(last_context == &A && last_data == &data1);
+    TEST_ASSERT(last_context == &A && last_event_data == &data1);
     event_execute(&event, &data2);
-    TEST_ASSERT(last_context == &A && last_data == &data2);
+    TEST_ASSERT(last_context == &A && last_event_data == &data2);
     TEST_ASSERT(ran_is("aa"));
 }
 
@@ -169,8 +169,8 @@ static void test_resubscribe(void) {
 
 // A listener can unsubscribe itself while it runs; the ones after it still run this time
 static listener_t self_removing;
-static void unsubscribe_self(void *context, void *data) {
-    record(context, data);
+static void unsubscribe_self(void *context, void *event_data) {
+    record(context, event_data);
     event_unsubscribe(&self_removing);
 }
 
@@ -190,9 +190,27 @@ static void test_listener_unsubscribes_itself(void) {
     TEST_ASSERT(ran_is("ca"));
 }
 
+// event_subscribed follows subscribe and unsubscribe, including refused ones
+static void test_subscribed(void) {
+    start();
+    event_t event = {}, other = {};
+    listener_t a = LISTENER(A);
+    TEST_ASSERT(!event_subscribed(&a)); // zeroed: never subscribed
+
+    event_subscribe(&event, &a);
+    TEST_ASSERT(event_subscribed(&a));
+    event_subscribe(&other, &a); // refused: still on the first
+    TEST_ASSERT(event_subscribed(&a));
+
+    event_unsubscribe(&a);
+    TEST_ASSERT(!event_subscribed(&a));
+    event_unsubscribe(&a); // not subscribed: stays that way
+    TEST_ASSERT(!event_subscribed(&a));
+}
+
 int main(void) {
     test_no_listeners();
-    test_runs_with_context_and_data();
+    test_runs_with_context_and_event_data();
     test_many_listeners();
     test_events_are_separate();
     test_unsubscribe_each_position();
@@ -200,5 +218,6 @@ int main(void) {
     test_unsubscribe_twice_does_nothing();
     test_resubscribe();
     test_listener_unsubscribes_itself();
+    test_subscribed();
     return 0;
 }

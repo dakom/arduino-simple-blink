@@ -28,10 +28,14 @@ void event_unsubscribe(listener_t *l) {
     l->next = l->prev = nullptr;
 }
 
-void event_execute(event_t *event, void *data) {
+void event_execute(event_t *event, void *event_data) {
     for (listener_t *l = event->first; l != nullptr;) {
         listener_t *next = l->next; // read first, so fn can unsubscribe itself
-        l->fn(l->context, data);
+        l->fn(l->context, event_data);
         l = next;
     }
+}
+
+bool event_subscribed(const listener_t *l) {
+    return l->event != nullptr;
 }

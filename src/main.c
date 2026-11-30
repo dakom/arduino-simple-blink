@@ -9,6 +9,7 @@
  * fast as it can go round.
  */
 #include "buttons.h"
+#include "dial.h"
 #include "lib/all.h"
 #include "lights.h"
 #include <avr/interrupt.h>
@@ -17,11 +18,13 @@ int main(void) {
     // Library init
     init_timer();
     init_uart();
+    init_adc();
     init_callbacks_time();
 
     // Application init
     init_buttons();
     init_lights();
+    init_dial();
 
     // Interrupts are off after every reset. Turn them on only once everything
     // they use is set up.
@@ -37,5 +40,6 @@ int main(void) {
         millis_t now = timer_now();
         callbacks_time_execute(now);
         buttons_debounce(now);
+        adc_update();
     }
 }

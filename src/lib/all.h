@@ -6,6 +6,7 @@
 
 #include "lib/collections/ring_buffer.h"
 
+#include "lib/hardware/adc.h"
 #include "lib/hardware/gpio.h"
 #include "lib/hardware/timer.h"
 #include "lib/hardware/uart.h"

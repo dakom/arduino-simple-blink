@@ -1,9 +1,10 @@
 #include "lights.h"
 #include "config.h"
+#include "dial.h"
 #include "lib/all.h"
 
 // The blink is a chain of timed callbacks: each toggle_light flips the LED and schedules
-// the next one, BLINK_SPEED later. Stopping cancels whichever toggle is pending, which ends
+// the next one, blink_speed() later. Stopping cancels whichever toggle is pending, which ends
 // the chain. The blink owns its one timed_callback_t, so it can never run out of room.
 
 typedef struct blink_state_t {
@@ -18,9 +19,28 @@ static void set_light(blink_state_t *blink, bool light_on) {
     gpio_set_flag(PIN_LED, light_on ? GPIO_FLAG_HIGH : GPIO_FLAG_LOW);
 }
 
-// Runs every BLINK_SPEED while blinking: flip the LED, then schedule the next flip.
+// 30ms on + 30ms off is ~16 flashes a second: still a clear strobe. Much faster and the eye
+// blurs it into a dim, flickery glow.
+constexpr millis_t MIN_SPEED = 30;
+constexpr millis_t MAX_SPEED = 1000;
+constexpr uint16_t DIAL_MAX = 1023; // the ADC is 10-bit: readings are 0..1023
+
+// How long each half of the blink lasts, from the dial: all the way down is MIN_SPEED,
+// all the way up is MAX_SPEED.
 //
-// The next deadline is the previous one + BLINK_SPEED, not timer_now() + BLINK_SPEED: the
+// The dial is squared before the lerp. We judge blink speed by ratios (30 -> 60ms looks
+// like "twice as fast", 900 -> 930ms looks the same), so a straight line would cram all
+// the fast blinks into the first sliver of the dial. Squaring gives the fast end more room.
+// In 32 bits: 1023^2 * (MAX_SPEED - MIN_SPEED) is ~1 billion, under lerp's ~4.29 billion limit.
+static millis_t blink_speed() {
+    // dial_value is UINT16_MAX until the first reading, so clamp it into range
+    uint32_t dial = dial_value > DIAL_MAX ? DIAL_MAX : dial_value;
+    return lerp(MIN_SPEED, MAX_SPEED, dial * dial, (uint32_t)DIAL_MAX * DIAL_MAX);
+}
+
+// Runs every blink_speed() while blinking: flip the LED, then schedule the next flip.
+//
+// The next deadline is the previous one + blink_speed(), not timer_now() + blink_speed(): the
 // callback runs a little after its deadline (whenever the main loop gets to it), and
 // counting from the deadline stops that delay adding up, so the blink keeps a steady rhythm.
 //
@@ -30,10 +50,10 @@ static void set_light(blink_state_t *blink, bool light_on) {
 // context is the blink_state_t it belongs to (&state), so this function doesn't depend on
 // there being only one blink: a second LED would be a second blink_state_t (plus a pin
 // field), with no new functions.
-static void toggle_light(void *context, [[maybe_unused]] void *data) {
+static void toggle_light(void *context, [[maybe_unused]] millis_t now) {
     blink_state_t *blink = context;
     set_light(blink, !blink->light_on);
-    callbacks_time_schedule(&blink->toggle, blink->toggle.deadline + BLINK_SPEED);
+    callbacks_time_schedule(&blink->toggle, blink->toggle.deadline + blink_speed());
 }
 
 // toggle's context points back at the state it belongs to
@@ -53,9 +73,9 @@ void lights_update(bool active, millis_t now) {
             callbacks_time_cancel(&state.toggle); // ends the chain
         } else {
             uart_write_string("Starting blink!\r\n");
-            // On straight away, then start the chain: first toggle (to off) BLINK_SPEED later
+            // On straight away, then start the chain: first toggle (to off) blink_speed() later
             set_light(&state, true);
-            callbacks_time_schedule(&state.toggle, now + BLINK_SPEED);
+            callbacks_time_schedule(&state.toggle, now + blink_speed());
         }
     }
 }

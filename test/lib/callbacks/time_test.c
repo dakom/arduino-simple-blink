@@ -22,7 +22,7 @@ static bool ran_is(const char *expected) {
 }
 
 // context is the char to record
-static void record(void *context, [[maybe_unused]] void *data) {
+static void record(void *context, [[maybe_unused]] millis_t now) {
     record_letter(*(char *)context);
 }
 
@@ -157,8 +157,8 @@ static void test_reuse(void) {
 // While a callback runs it isn't pending, so cancelling itself does nothing
 static bool cancel_self_result;
 static bool pending_while_running;
-static void cancel_self(void *context, void *data) {
-    record(context, data);
+static void cancel_self(void *context, millis_t now) {
+    record(context, now);
     pending_while_running = callbacks_time_is_pending(&ta);
     cancel_self_result = callbacks_time_cancel(&ta);
 }
@@ -175,8 +175,8 @@ static void test_not_pending_while_running(void) {
 }
 
 // A callback can cancel another one, even one due in the same call
-static void cancel_b(void *context, void *data) {
-    record(context, data);
+static void cancel_b(void *context, millis_t now) {
+    record(context, now);
     TEST_ASSERT(callbacks_time_cancel(&tb));
 }
 
@@ -192,8 +192,8 @@ static void test_callback_cancels_another(void) {
 }
 
 // A callback can move another one that's due in the same call; it then waits for its new time
-static void move_b_later(void *context, void *data) {
-    record(context, data);
+static void move_b_later(void *context, millis_t now) {
+    record(context, now);
     TEST_ASSERT(callbacks_time_schedule(&tb, 200));
 }
 
@@ -212,8 +212,8 @@ static void test_callback_moves_another(void) {
 
 // Anything scheduled while execute runs waits for the next call, even if it's already due
 static millis_t reschedule_at;
-static void schedule_b(void *context, void *data) {
-    record(context, data);
+static void schedule_b(void *context, millis_t now) {
+    record(context, now);
     TEST_ASSERT(callbacks_time_schedule(&tb, reschedule_at));
 }
 
@@ -241,9 +241,9 @@ static void test_follow_up_waits_for_next_call(void) {
 
 // So a callback that keeps rescheduling itself for `now` runs once per call, not forever
 static int forever_calls;
-static void forever([[maybe_unused]] void *context, void *data) {
+static void forever([[maybe_unused]] void *context, millis_t now) {
     forever_calls++;
-    TEST_ASSERT(callbacks_time_schedule(&ta, *(millis_t *)data));
+    TEST_ASSERT(callbacks_time_schedule(&ta, now));
 }
 
 static void test_self_reschedule_runs_once_per_call(void) {
@@ -258,8 +258,8 @@ static void test_self_reschedule_runs_once_per_call(void) {
 }
 
 // A repeating callback: each run schedules the next, one period after its own deadline
-static void every_100(void *context, void *data) {
-    record(context, data);
+static void every_100(void *context, millis_t now) {
+    record(context, now);
     TEST_ASSERT(callbacks_time_schedule(&ta, ta.deadline + 100));
 }
 
@@ -295,16 +295,16 @@ static void test_reinit(void) {
     TEST_ASSERT(ran_is("b"));
 }
 
-// The context is handed over exactly as stored (nullptr included), and data points at the
-// time execute was called with, not the deadline
+// The context is handed over exactly as stored (nullptr included), and now is the time
+// execute was called with, not the deadline
 static void *last_context;
 static millis_t last_now;
-static void remember(void *context, void *data) {
+static void remember(void *context, millis_t now) {
     last_context = context;
-    last_now = *(millis_t *)data;
+    last_now = now;
 }
 
-static void test_context_and_data(void) {
+static void test_context_and_now(void) {
     start();
     static int thing;
     timed_callback_t with = {.fn = remember, .context = &thing};
@@ -330,7 +330,7 @@ static int many_order[MANY];
 static int many_ran;
 
 // context is the callback itself, so its index in many[] says which one ran
-static void record_index(void *context, [[maybe_unused]] void *data) {
+static void record_index(void *context, [[maybe_unused]] millis_t now) {
     TEST_ASSERT(many_ran < MANY);
     many_order[many_ran++] = (int)((timed_callback_t *)context - many);
 }
@@ -364,7 +364,8 @@ static void test_schedule_cost(void) {
     unsigned long before = callbacks_time_schedule_steps;
     for (int i = 0; i < MANY; i++) {
         many[i] = (timed_callback_t){.fn = record_index, .context = &many[i]};
-        TEST_ASSERT(callbacks_time_schedule(&many[i], (millis_t)(1000 + i / 2))); // rising, with ties
+        TEST_ASSERT(
+            callbacks_time_schedule(&many[i], (millis_t)(1000 + i / 2))); // rising, with ties
     }
     TEST_ASSERT(callbacks_time_schedule_steps == before); // not a single step
 
@@ -391,7 +392,7 @@ int main(void) {
     test_self_reschedule_runs_once_per_call();
     test_repeating();
     test_reinit();
-    test_context_and_data();
+    test_context_and_now();
     test_many_pending();
     test_schedule_cost();
     return 0;

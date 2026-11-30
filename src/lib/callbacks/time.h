@@ -6,10 +6,9 @@
  * Each timed callback is a timed_callback_t that you own; the library only links the
  * pending ones together, in deadline order:
  *
- *     static void led_off(void *context, void *data) {
- *         led_t *led = context;              // the pointer stored in the timed_callback_t
- *         millis_t now = *(millis_t *)data;  // the time execute was called with
- *         ...
+ *     static void led_off(void *context, millis_t now) {
+ *         led_t *led = context;  // the pointer stored in the timed_callback_t
+ *         ...                    // now: the time execute was called with
  *     }
  *
  *     static timed_callback_t red_off = {.fn = led_off, .context = &red_led};
@@ -37,20 +36,28 @@
  * - Main loop only: none of these may be called from an interrupt.
  */
 
-#include "lib/callbacks/shared.h"
 #include "lib/hardware/timer.h"
+
+/**
+ * @brief The function a timed callback runs.
+ *
+ * context is whatever was stored with it in its timed_callback_t (the same every time);
+ * now is the time callbacks_time_execute was called with, which is at or after the
+ * deadline (a little after, if the main loop was busy).
+ */
+typedef void (*callback_time_fn)(void *context, millis_t now);
 
 struct timed_callback_list_t;
 
 /** @brief One timed callback. Set fn and context; the library owns the rest. */
 typedef struct timed_callback_t {
-    callback_t fn; ///< Called as fn(context, &now) when due. Must not be null.
-    void *context; ///< Handed to fn; may be nullptr. Must still exist when fn runs.
+    callback_time_fn fn; ///< Called as fn(context, now) when due. Must not be null.
+    void *context;       ///< Handed to fn; may be nullptr. Must still exist when fn runs.
     /// When it's due (pending), or was last due. Set by callbacks_time_schedule; kept after
     /// it runs, so a repeating callback can schedule its next run from this one.
     millis_t deadline;
-    struct timed_callback_t *next; ///< Library only: the next one due (later or equal).
-    struct timed_callback_t *prev; ///< Library only: the previous one, for O(1) cancel.
+    struct timed_callback_t *next;      ///< Library only: the next one due (later or equal).
+    struct timed_callback_t *prev;      ///< Library only: the previous one, for O(1) cancel.
     struct timed_callback_list_t *list; ///< Library only: the list it's on; nullptr = not pending.
 } timed_callback_t;
 
@@ -103,7 +110,7 @@ bool callbacks_time_is_pending(const timed_callback_t *t);
 
 /**
  * @brief Run every callback that was due (deadline at or before now) when this call
- * started, earliest first, each with data = &now.
+ * started, earliest first, each handed now.
  *
  * Callbacks scheduled while this runs wait for the next call, even if they're already due,
  * so a callback that keeps rescheduling itself for `now` can't loop forever: it runs once

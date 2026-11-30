@@ -131,6 +131,6 @@ void callbacks_time_execute(millis_t now) {
     while (running.first != nullptr) {
         timed_callback_t *t = running.first;
         unlink(t);
-        t->fn(t->context, &now); // fn is never null: schedule refuses null
+        t->fn(t->context, now); // fn is never null: schedule refuses null
     }
 }
